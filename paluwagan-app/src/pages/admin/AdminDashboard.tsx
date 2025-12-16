@@ -7,17 +7,24 @@ import {
   CircularProgress,
   Paper,
   Stack,
+  Alert,
+  AlertTitle,
+  Link as MuiLink,
+  Chip,
 } from '@mui/material';
 import {
   People as PeopleIcon,
   Share as ShareIcon,
   AttachMoney as MoneyIcon,
   TrendingUp as TrendingUpIcon,
+  Warning as WarningIcon,
 } from '@mui/icons-material';
-import { DashboardStats } from '../../types';
+import { useNavigate } from 'react-router-dom';
+import { DashboardStats, Loan } from '../../types';
 import { memberService } from '../../services/memberService';
 import { contributionService } from '../../services/contributionService';
 import { shareValueService } from '../../services/shareValueService';
+import { loanService } from '../../services/loanService';
 
 interface StatCardProps {
   title: string;
@@ -61,7 +68,9 @@ const StatCard: React.FC<StatCardProps> = ({ title, value, icon, color }) => (
 );
 
 const AdminDashboard: React.FC = () => {
+  const navigate = useNavigate();
   const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [overdueLoans, setOverdueLoans] = useState<Loan[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -71,10 +80,11 @@ const AdminDashboard: React.FC = () => {
   const loadDashboardData = async () => {
     try {
       setLoading(true);
-      const [members, contributions, shareValue] = await Promise.all([
+      const [members, contributions, shareValue, loans] = await Promise.all([
         memberService.getAll(),
         contributionService.getAll(),
         shareValueService.getCurrentValue(),
+        loanService.getAll(),
       ]);
 
       const currentMonth = new Date().toLocaleString('en-US', { month: 'long' });
@@ -88,6 +98,16 @@ const AdminDashboard: React.FC = () => {
       const paidContributions = currentMonthContributions.filter(c => c.status === 'paid').length;
       const unpaidContributions = currentMonthContributions.filter(c => c.status === 'unpaid').length;
       const monthlyTotal = currentMonthContributions.reduce((sum, c) => sum + c.totalAmount, 0);
+
+      // Calculate overdue loans (no payment in last 30 days)
+      const now = new Date();
+      const activeLoans = loans.filter(loan => loan.status === 'active');
+      const overdue = activeLoans.filter(loan => {
+        const lastPayment = loan.lastPaymentDate ? new Date(loan.lastPaymentDate) : new Date(loan.createdAt);
+        const daysSincePayment = Math.floor((now.getTime() - lastPayment.getTime()) / (1000 * 60 * 60 * 24));
+        return daysSincePayment > 30; // Overdue if no payment in 30+ days
+      });
+      setOverdueLoans(overdue);
 
       setStats({
         totalMembers: members.length,
@@ -163,6 +183,42 @@ const AdminDashboard: React.FC = () => {
           color="#ed6c02"
         />
       </Box>
+
+      {/* Overdue Loans Alert */}
+      {overdueLoans.length > 0 && (
+        <Alert severity="warning" icon={<WarningIcon />} sx={{ mt: 3 }}>
+          <AlertTitle sx={{ fontWeight: 600 }}>
+            Overdue Loans ({overdueLoans.length})
+          </AlertTitle>
+          <Typography variant="body2" sx={{ mb: 2 }}>
+            The following members have loans with no payments in the last 30 days:
+          </Typography>
+          <Stack spacing={1}>
+            {overdueLoans.map((loan) => (
+              <Box key={loan.id} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Box>
+                  <MuiLink
+                    component="button"
+                    variant="body2"
+                    onClick={() => navigate(`/admin/members/${loan.memberId}`)}
+                    sx={{ fontWeight: 600, textDecoration: 'none', cursor: 'pointer' }}
+                  >
+                    {loan.memberName}
+                  </MuiLink>
+                  <Typography variant="caption" color="text.secondary" sx={{ ml: 1 }}>
+                    Outstanding: ₱{loan.remainingBalance.toLocaleString()}
+                  </Typography>
+                </Box>
+                <Chip
+                  label="Overdue"
+                  size="small"
+                  color="warning"
+                />
+              </Box>
+            ))}
+          </Stack>
+        </Alert>
+      )}
 
       <Paper sx={{ p: { xs: 2, sm: 3 }, mt: 3 }}>
         <Typography variant="h6" gutterBottom>

@@ -133,8 +133,10 @@ const MemberDetail: React.FC = () => {
     setPaymentDialogOpen(true);
   };
 
-  const handlePaymentSave = async (amount: number, paymentType: string) => {
+  const handlePaymentSave = async (amount: number, paymentType: string, proofFile?: File) => {
     if (!selectedLoan) return;
+    // In a real app, upload proofFile to server and get URL
+    // For now, we'll just pass it through (mock doesn't use it)
     await loanService.recordLoanPayment(selectedLoan.id, amount, paymentType as any);
     setPaymentDialogOpen(false);
     setSelectedLoan(null);

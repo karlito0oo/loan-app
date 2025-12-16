@@ -7,24 +7,30 @@ import {
   Typography,
   Paper,
   Chip,
+  Alert,
+  AlertTitle,
 } from '@mui/material';
 import {
   Share as ShareIcon,
   AttachMoney as MoneyIcon,
   CheckCircle as CheckIcon,
   Cancel as CancelIcon,
+  Warning as WarningIcon,
+  Info as InfoIcon,
 } from '@mui/icons-material';
 import { useAuth } from '../../contexts/AuthContext';
 import { memberService } from '../../services/memberService';
 import { contributionService } from '../../services/contributionService';
 import { shareValueService } from '../../services/shareValueService';
-import { Member, Contribution } from '../../types';
+import { loanService } from '../../services/loanService';
+import { Member, Contribution, Loan } from '../../types';
 
 const MemberDashboard: React.FC = () => {
   const { user } = useAuth();
   const [member, setMember] = useState<Member | null>(null);
   const [shareValue, setShareValue] = useState(0);
   const [currentContribution, setCurrentContribution] = useState<Contribution | null>(null);
+  const [loans, setLoans] = useState<Loan[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -36,16 +42,18 @@ const MemberDashboard: React.FC = () => {
 
     try {
       setLoading(true);
-      const [memberData, shareValueData, contributions] = await Promise.all([
+      const [memberData, shareValueData, contributions, loansData] = await Promise.all([
         memberService.getById(user.id),
         shareValueService.getCurrentValue(),
         contributionService.getByMemberId(user.id),
+        loanService.getLoansByMember(user.id),
       ]);
 
       if (memberData) {
         setMember(memberData);
       }
       setShareValue(shareValueData);
+      setLoans(loansData.filter(l => l.status === 'active')); // Only active loans
 
       // Get current month contribution
       const currentMonth = new Date().toLocaleString('en-US', { month: 'long' });
@@ -148,6 +156,44 @@ const MemberDashboard: React.FC = () => {
           </CardContent>
         </Card>
       </Box>
+
+      {/* Loan Reminders */}
+      {loans.length > 0 && (
+        <Box sx={{ mt: 3 }}>
+          {loans.map((loan) => {
+            const lastPayment = loan.lastPaymentDate ? new Date(loan.lastPaymentDate) : new Date(loan.createdAt);
+            const now = new Date();
+            const daysSincePayment = Math.floor((now.getTime() - lastPayment.getTime()) / (1000 * 60 * 60 * 24));
+            const isOverdue = daysSincePayment > 30;
+            const isDueSoon = daysSincePayment > 25 && daysSincePayment <= 30;
+
+            if (isOverdue || isDueSoon) {
+              return (
+                <Alert
+                  key={loan.id}
+                  severity={isOverdue ? 'error' : 'warning'}
+                  icon={isOverdue ? <WarningIcon /> : <InfoIcon />}
+                  sx={{ mb: 2 }}
+                >
+                  <AlertTitle sx={{ fontWeight: 600 }}>
+                    {isOverdue ? 'Loan Payment Overdue' : 'Loan Payment Due Soon'}
+                  </AlertTitle>
+                  <Typography variant="body2">
+                    Your loan payment of <strong>₱{loan.monthlyRepaymentAmount.toLocaleString()}</strong> is {isOverdue ? 'overdue' : 'due soon'}.
+                    {' '}Outstanding balance: <strong>₱{loan.remainingBalance.toLocaleString()}</strong>
+                  </Typography>
+                  {isOverdue && (
+                    <Typography variant="body2" sx={{ mt: 1 }}>
+                      Last payment: {daysSincePayment} days ago. Please contact the admin to arrange payment.
+                    </Typography>
+                  )}
+                </Alert>
+              );
+            }
+            return null;
+          })}
+        </Box>
+      )}
 
       <Paper sx={{ p: { xs: 2, sm: 3 }, mt: 3 }}>
         <Typography variant="h6" gutterBottom>

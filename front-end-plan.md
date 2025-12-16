@@ -607,3 +607,163 @@ Mock backend behavior for loans.
 ✅ Mock data architecture ready for backend
 
 ---
+
+# MILESTONE F15 – UI/UX Enhancements
+
+## TICKET F15.1 – Bold DataGrid Headers
+
+**Description:**
+Make all table headers bold for better visual distinction.
+
+**Implementation:**
+
+* Added global CSS styling for MUI DataGrid components
+* All column headers now display with font-weight: 700
+* Background color added to headers (#f5f5f5)
+
+**Acceptance Criteria:**
+
+* All DataGrid tables have bold headers
+* Consistent across all pages (AdminLoans, MembersList, ContributionsList, etc.)
+
+---
+
+## TICKET F15.2 – AdminLoans Search Functionality
+
+**Description:**
+Add search bar to filter loans by member name.
+
+**Features:**
+
+* Search input field with search icon
+* Real-time filtering as user types
+* Filters both mobile cards and desktop DataGrid
+* Case-insensitive search
+
+**Acceptance Criteria:**
+
+* Search box appears at top of AdminLoans page
+* Filters update instantly
+* Works on both mobile and desktop views
+
+---
+
+## TICKET F15.3 – Payment Proof Upload (Admin Only)
+
+**Description:**
+Add file upload capability for payment proof in loan payment dialog.
+
+**Implementation:**
+
+* File upload button in LoanPaymentDialog
+* Only visible to admin users (hidden from members)
+* Accepts images and PDF files
+* Shows selected filename
+* Optional field
+
+**Type Updates:**
+
+* Added `proofUrl?: string` to LoanPayment interface
+* Added `proofUrl?: string` to Contribution interface
+
+**Acceptance Criteria:**
+
+* Upload button appears only for admin role
+* File selection works
+* Ready for backend integration
+
+---
+
+## TICKET F15.4 – Overdue Loans Alert (Admin Dashboard)
+
+**Description:**
+Display alert widget showing overdue loans on admin dashboard.
+
+**Features:**
+
+* Warning alert with list of overdue members
+* Overdue = no payment in last 30 days
+* Member name is clickable link to profile
+* Shows outstanding balance
+* Chip showing "Overdue" status
+
+**Type Updates:**
+
+* Added `lastPaymentDate?: string` to Loan interface
+
+**Acceptance Criteria:**
+
+* Alert appears when overdue loans exist
+* Links navigate to member detail page
+* Hidden when no overdue loans
+
+---
+
+## TICKET F15.5 – Empty State for Payment History
+
+**Description:**
+Show friendly empty state message when loan has no payments yet.
+
+**Implementation:**
+
+* Added empty state check in MemberLoans accordion
+* Message: "No payments made yet for this loan"
+* Shows for both mobile cards and desktop DataGrid
+* Added custom `localeText` prop to DataGrid
+
+**Acceptance Criteria:**
+
+* Empty state appears when paymentHistory array is empty
+* Works on both mobile and desktop
+* Clear and user-friendly message
+
+---
+
+## TICKET F15.6 – Loan Payment Reminders (Member Dashboard)
+
+**Description:**
+Add alert widgets to member dashboard showing upcoming or overdue loan payments.
+
+**Features:**
+
+* Two alert types:
+  * **Error (Red)**: Overdue (30+ days since last payment)
+  * **Warning (Orange)**: Due soon (25-30 days since last payment)
+* Shows monthly repayment amount
+* Shows outstanding balance
+* Shows days since last payment
+
+**Logic:**
+
+* Calculates days since lastPaymentDate or createdAt
+* Only shows for active loans
+* Hidden when all loans are up-to-date
+
+**Acceptance Criteria:**
+
+* Alerts appear at top of dashboard
+* Color-coded by urgency
+* Clear action message for member
+
+---
+
+# ENHANCEMENT SUMMARY
+
+## New Features Added:
+
+1. **Bold Table Headers** - Better visual hierarchy in all data tables
+2. **Loan Search** - Quick filtering in admin loans page
+3. **Payment Proof Upload** - Admin can attach proof to loan payments (admin-only)
+4. **Overdue Loans Widget** - Admin dashboard shows loans requiring attention
+5. **Empty States** - Friendly messages when no data exists
+6. **Payment Reminders** - Member dashboard shows loan payment status
+
+## Technical Improvements:
+
+* Enhanced type safety with proof fields
+* Better UX with contextual alerts
+* Improved data filtering and search
+* Role-based feature visibility (admin vs member)
+* Mobile-responsive implementations for all new features
+
+---

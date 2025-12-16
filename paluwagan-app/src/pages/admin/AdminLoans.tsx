@@ -11,11 +11,14 @@ import {
   useMediaQuery,
   useTheme,
   Stack,
+  TextField,
+  InputAdornment,
 } from '@mui/material';
 import { DataGrid, GridColDef } from '@mui/x-data-grid';
 import {
   Payment as PaymentIcon,
   Visibility as ViewIcon,
+  Search as SearchIcon,
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { Loan } from '../../types';
@@ -24,6 +27,8 @@ import LoanPaymentDialog from '../../components/LoanPaymentDialog';
 
 const AdminLoans: React.FC = () => {
   const [loans, setLoans] = useState<Loan[]>([]);
+  const [filteredLoans, setFilteredLoans] = useState<Loan[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
   const [selectedLoan, setSelectedLoan] = useState<Loan | null>(null);
@@ -35,11 +40,24 @@ const AdminLoans: React.FC = () => {
     loadLoans();
   }, []);
 
+  useEffect(() => {
+    // Filter loans based on search query
+    if (searchQuery.trim() === '') {
+      setFilteredLoans(loans);
+    } else {
+      const filtered = loans.filter((loan) =>
+        loan.memberName.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+      setFilteredLoans(filtered);
+    }
+  }, [searchQuery, loans]);
+
   const loadLoans = async () => {
     try {
       setLoading(true);
       const data = await loanService.getAll();
       setLoans(data);
+      setFilteredLoans(data);
     } catch (error) {
       console.error('Failed to load loans:', error);
     } finally {
@@ -52,10 +70,12 @@ const AdminLoans: React.FC = () => {
     setPaymentDialogOpen(true);
   };
 
-  const handleRecordPayment = async (amount: number, paymentType: any) => {
+  const handleRecordPayment = async (amount: number, paymentType: any, proofFile?: File) => {
     if (!selectedLoan) return;
 
     try {
+      // In a real app, upload proofFile to server and get URL
+      // For now, we'll just pass it through (mock doesn't use it)
       await loanService.recordLoanPayment(selectedLoan.id, amount, paymentType);
       await loadLoans(); // Refresh the list
     } catch (error) {
@@ -151,9 +171,27 @@ const AdminLoans: React.FC = () => {
         All Loans
       </Typography>
 
+      {/* Search Bar */}
+      <Box sx={{ mb: 3 }}>
+        <TextField
+          fullWidth
+          placeholder="Search by member name..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          InputProps={{
+            startAdornment: (
+              <InputAdornment position="start">
+                <SearchIcon />
+              </InputAdornment>
+            ),
+          }}
+          sx={{ maxWidth: { xs: '100%', md: 400 } }}
+        />
+      </Box>
+
       {isMobile ? (
         <Stack spacing={2}>
-          {loans.map((loan) => (
+          {filteredLoans.map((loan) => (
             <Card key={loan.id} elevation={2}>
               <CardContent>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', mb: 2 }}>
@@ -231,7 +269,7 @@ const AdminLoans: React.FC = () => {
       ) : (
         <Box sx={{ height: 600, width: '100%' }}>
           <DataGrid
-            rows={loans}
+            rows={filteredLoans}
             columns={columns}
             initialState={{
               pagination: {

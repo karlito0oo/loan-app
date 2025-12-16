@@ -220,7 +220,11 @@ const MemberLoans: React.FC = () => {
                   </Typography>
                 </AccordionSummary>
                 <AccordionDetails>
-                  {isMobile ? (
+                  {(!paymentHistory[loan.id] || paymentHistory[loan.id].length === 0) ? (
+                    <Typography variant="body2" color="text.secondary" sx={{ py: 2, textAlign: 'center' }}>
+                      No payments made yet for this loan.
+                    </Typography>
+                  ) : isMobile ? (
                     <Stack spacing={1}>
                       {paymentHistory[loan.id]?.map((payment) => (
                         <Card key={payment.id} variant="outlined">
@@ -282,6 +286,9 @@ const MemberLoans: React.FC = () => {
                         }}
                         pageSizeOptions={[5, 10]}
                         disableRowSelectionOnClick
+                        localeText={{
+                          noRowsLabel: 'No payments made yet for this loan',
+                        }}
                       />
                     </Box>
                   )}

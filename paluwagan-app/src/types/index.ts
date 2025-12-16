@@ -38,6 +38,7 @@ export interface Contribution {
   paidDate?: string;
   paidAmount?: number;
   notes?: string;
+  proofUrl?: string; // URL or file path to payment proof (admin only)
 }
 
 export interface AuthContextType {
@@ -72,6 +73,7 @@ export interface Loan {
   remainingBalance: number;
   status: LoanStatus;
   createdAt: string;
+  lastPaymentDate?: string; // Track last payment to determine overdue
 }
 
 export interface LoanPayment {
@@ -83,4 +85,5 @@ export interface LoanPayment {
   principalPaid: number;
   interestPaid: number;
   balanceAfter: number;
+  proofUrl?: string; // URL or file path to payment proof (admin only)
 }

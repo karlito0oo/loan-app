@@ -17,11 +17,12 @@ import {
 } from '@mui/material';
 import { Loan, LoanPaymentType } from '../types';
 import { getSuggestedPaymentAmount, validatePaymentAmount } from '../utils/loanCalculations';
+import { useAuth } from '../contexts/AuthContext';
 
 interface LoanPaymentDialogProps {
   open: boolean;
   onClose: () => void;
-  onSave: (amount: number, paymentType: LoanPaymentType) => Promise<void>;
+  onSave: (amount: number, paymentType: LoanPaymentType, proofFile?: File) => Promise<void>;
   loan: Loan | null;
 }
 
@@ -38,8 +39,10 @@ const LoanPaymentDialog: React.FC<LoanPaymentDialogProps> = ({
   onSave,
   loan,
 }) => {
+  const { user } = useAuth();
   const [paymentType, setPaymentType] = useState<LoanPaymentType>('full_monthly');
   const [amount, setAmount] = useState('');
+  const [proofFile, setProofFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -84,7 +87,7 @@ const LoanPaymentDialog: React.FC<LoanPaymentDialogProps> = ({
     try {
       setSaving(true);
       setError('');
-      await onSave(paymentAmount, paymentType);
+      await onSave(paymentAmount, paymentType, proofFile || undefined);
       handleClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to record payment');
@@ -96,6 +99,7 @@ const LoanPaymentDialog: React.FC<LoanPaymentDialogProps> = ({
   const handleClose = () => {
     setPaymentType('full_monthly');
     setAmount('');
+    setProofFile(null);
     setError('');
     onClose();
   };
@@ -154,6 +158,38 @@ const LoanPaymentDialog: React.FC<LoanPaymentDialogProps> = ({
                 : 'Amount auto-filled based on payment type'
             }
           />
+
+          {/* Proof Upload - Admin Only */}
+          {user?.role === 'admin' && (
+            <Box>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                Upload Payment Proof (Optional)
+              </Typography>
+              <Button
+                variant="outlined"
+                component="label"
+                fullWidth
+              >
+                {proofFile ? proofFile.name : 'Choose File'}
+                <input
+                  type="file"
+                  hidden
+                  accept="image/*,.pdf"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      setProofFile(file);
+                    }
+                  }}
+                />
+              </Button>
+              {proofFile && (
+                <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
+                  Selected: {proofFile.name}
+                </Typography>
+              )}
+            </Box>
+          )}
 
           <Box sx={{ p: 2, bgcolor: 'grey.100', borderRadius: 1 }}>
             <Typography variant="body2" gutterBottom>
