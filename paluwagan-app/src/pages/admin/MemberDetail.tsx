@@ -10,24 +10,39 @@ import {
   Alert,
   Chip,
   IconButton,
+  Divider,
+  Stack,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
-import { ArrowBack as ArrowBackIcon, Save as SaveIcon } from '@mui/icons-material';
+import { ArrowBack as ArrowBackIcon, Save as SaveIcon, Add as AddIcon, Payment as PaymentIcon } from '@mui/icons-material';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Member } from '../../types';
+import { Member, Loan } from '../../types';
 import { memberService } from '../../services/memberService';
+import { loanService } from '../../services/loanService';
+import AddLoanDialog from '../../components/AddLoanDialog';
+import LoanPaymentDialog from '../../components/LoanPaymentDialog';
+import { DataGrid, GridColDef } from '@mui/x-data-grid';
 
 const MemberDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [member, setMember] = useState<Member | null>(null);
+  const [loans, setLoans] = useState<Loan[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [addLoanDialogOpen, setAddLoanDialogOpen] = useState(false);
+  const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
+  const [selectedLoan, setSelectedLoan] = useState<Loan | null>(null);
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
   useEffect(() => {
     if (id && id !== 'new') {
       loadMember();
+      loadLoans();
     } else {
       setLoading(false);
       setMember({
@@ -56,6 +71,16 @@ const MemberDetail: React.FC = () => {
       setError('Failed to load member');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadLoans = async () => {
+    if (!id || id === 'new') return;
+    try {
+      const data = await loanService.getLoansByMember(id);
+      setLoans(data);
+    } catch (error) {
+      console.error('Failed to load loans:', error);
     }
   };
 
@@ -90,6 +115,93 @@ const MemberDetail: React.FC = () => {
       setMember({ ...member, [field]: value });
     }
   };
+
+  const handleAddLoan = () => {
+    setAddLoanDialogOpen(true);
+  };
+
+  const handleLoanSave = async (principalAmount: number, monthlyInterestRate: number) => {
+    if (!id || !member) return;
+    await loanService.addLoan(id, member.name, principalAmount, monthlyInterestRate);
+    setAddLoanDialogOpen(false);
+    await loadLoans();
+    setSuccess('Loan added successfully');
+  };
+
+  const handleRecordPayment = (loan: Loan) => {
+    setSelectedLoan(loan);
+    setPaymentDialogOpen(true);
+  };
+
+  const handlePaymentSave = async (amount: number, paymentType: string) => {
+    if (!selectedLoan) return;
+    await loanService.recordLoanPayment(selectedLoan.id, amount, paymentType as any);
+    setPaymentDialogOpen(false);
+    setSelectedLoan(null);
+    await loadLoans();
+    setSuccess('Payment recorded successfully');
+  };
+
+  const loanColumns: GridColDef[] = [
+    {
+      field: 'principalAmount',
+      headerName: 'Principal',
+      width: 130,
+      renderCell: (params) => `₱${params.value.toLocaleString()}`,
+    },
+    {
+      field: 'remainingBalance',
+      headerName: 'Balance',
+      width: 130,
+      renderCell: (params) => `₱${params.value.toLocaleString()}`,
+    },
+    {
+      field: 'monthlyInterestRate',
+      headerName: 'Rate',
+      width: 100,
+      renderCell: (params) => `${params.value}%`,
+    },
+    {
+      field: 'monthlyInterestAmount',
+      headerName: 'Monthly Interest',
+      width: 130,
+      renderCell: (params) => `₱${params.value.toLocaleString()}`,
+    },
+    {
+      field: 'monthlyRepaymentAmount',
+      headerName: 'Monthly Repayment',
+      width: 150,
+      renderCell: (params) => `₱${params.value.toLocaleString()}`,
+    },
+    {
+      field: 'status',
+      headerName: 'Status',
+      width: 120,
+      renderCell: (params) => (
+        <Chip
+          label={params.value === 'active' ? 'Active' : 'Fully Paid'}
+          color={params.value === 'active' ? 'success' : 'default'}
+          size="small"
+        />
+      ),
+    },
+    {
+      field: 'actions',
+      headerName: 'Actions',
+      width: 120,
+      renderCell: (params) => (
+        <Button
+          size="small"
+          variant="outlined"
+          startIcon={<PaymentIcon />}
+          onClick={() => handleRecordPayment(params.row)}
+          disabled={params.row.status === 'fully_paid'}
+        >
+          Payment
+        </Button>
+      ),
+    },
+  ];
 
   if (loading) {
     return (
@@ -239,6 +351,124 @@ const MemberDetail: React.FC = () => {
           </Box>
         </CardContent>
       </Card>
+
+      {/* Loans Section - Only show for existing members */}
+      {id && id !== 'new' && (
+        <Card sx={{ mt: 3 }}>
+          <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+              <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                Loans
+              </Typography>
+              <Button
+                variant="contained"
+                startIcon={<AddIcon />}
+                onClick={handleAddLoan}
+                size={isMobile ? 'small' : 'medium'}
+              >
+                Add Loan
+              </Button>
+            </Box>
+
+            {loans.length === 0 ? (
+              <Alert severity="info">No loans for this member yet.</Alert>
+            ) : isMobile ? (
+              <Stack spacing={2}>
+                {loans.map((loan) => (
+                  <Card key={loan.id} variant="outlined">
+                    <CardContent>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
+                        <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                          Loan #{loan.id.slice(-6)}
+                        </Typography>
+                        <Chip
+                          label={loan.status === 'active' ? 'Active' : 'Fully Paid'}
+                          color={loan.status === 'active' ? 'success' : 'default'}
+                          size="small"
+                        />
+                      </Box>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
+                        <Typography variant="body2" color="text.secondary">
+                          Principal:
+                        </Typography>
+                        <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                          ₱{loan.principalAmount.toLocaleString()}
+                        </Typography>
+                      </Box>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
+                        <Typography variant="body2" color="text.secondary">
+                          Balance:
+                        </Typography>
+                        <Typography variant="body2" sx={{ fontWeight: 500, color: 'primary.main' }}>
+                          ₱{loan.remainingBalance.toLocaleString()}
+                        </Typography>
+                      </Box>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
+                        <Typography variant="body2" color="text.secondary">
+                          Rate:
+                        </Typography>
+                        <Typography variant="body2">{loan.monthlyInterestRate}%</Typography>
+                      </Box>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
+                        <Typography variant="body2" color="text.secondary">
+                          Monthly Repayment:
+                        </Typography>
+                        <Typography variant="body2">₱{loan.monthlyRepaymentAmount.toLocaleString()}</Typography>
+                      </Box>
+                      <Button
+                        fullWidth
+                        size="small"
+                        variant="outlined"
+                        startIcon={<PaymentIcon />}
+                        onClick={() => handleRecordPayment(loan)}
+                        disabled={loan.status === 'fully_paid'}
+                      >
+                        Record Payment
+                      </Button>
+                    </CardContent>
+                  </Card>
+                ))}
+              </Stack>
+            ) : (
+              <Box sx={{ height: 400, width: '100%' }}>
+                <DataGrid
+                  rows={loans}
+                  columns={loanColumns}
+                  initialState={{
+                    pagination: {
+                      paginationModel: { pageSize: 5 },
+                    },
+                  }}
+                  pageSizeOptions={[5, 10]}
+                  disableRowSelectionOnClick
+                />
+              </Box>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Dialogs */}
+      {member && (
+        <AddLoanDialog
+          open={addLoanDialogOpen}
+          onClose={() => setAddLoanDialogOpen(false)}
+          onSave={handleLoanSave}
+          memberName={member.name}
+        />
+      )}
+
+      {selectedLoan && (
+        <LoanPaymentDialog
+          open={paymentDialogOpen}
+          onClose={() => {
+            setPaymentDialogOpen(false);
+            setSelectedLoan(null);
+          }}
+          onSave={handlePaymentSave}
+          loan={selectedLoan}
+        />
+      )}
     </Box>
   );
 };

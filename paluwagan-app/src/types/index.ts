@@ -56,3 +56,31 @@ export interface DashboardStats {
   paidContributions: number;
   unpaidContributions: number;
 }
+
+export type LoanStatus = 'active' | 'fully_paid';
+
+export type LoanPaymentType = 'interest_only' | 'partial' | 'full_monthly' | 'full_payoff';
+
+export interface Loan {
+  id: string;
+  memberId: string;
+  memberName: string;
+  principalAmount: number;
+  monthlyInterestRate: number; // percentage
+  monthlyInterestAmount: number;
+  monthlyRepaymentAmount: number;
+  remainingBalance: number;
+  status: LoanStatus;
+  createdAt: string;
+}
+
+export interface LoanPayment {
+  id: string;
+  loanId: string;
+  amount: number;
+  paymentType: LoanPaymentType;
+  date: string;
+  principalPaid: number;
+  interestPaid: number;
+  balanceAfter: number;
+}

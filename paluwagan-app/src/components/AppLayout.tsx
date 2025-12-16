@@ -26,6 +26,7 @@ import {
   Settings as SettingsIcon,
   Logout as LogoutIcon,
   AccountCircle,
+  AccountBalance as LoanIcon,
 } from '@mui/icons-material';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -53,6 +54,12 @@ const navItems: NavItem[] = [
     icon: <PeopleIcon />,
     path: '/members',
     roles: ['admin'],
+  },
+  {
+    text: 'Loans',
+    icon: <LoanIcon />,
+    path: '/loans',
+    roles: ['admin', 'member'],
   },
   {
     text: 'Contributions',

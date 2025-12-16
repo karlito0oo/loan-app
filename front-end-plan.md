@@ -348,30 +348,262 @@ Improve perceived performance.
 * Clear user feedback
 
 ---
-
-## FRONTEND DELIVERABLES (END OF PHASE)
-
-✅ Login
-✅ Role-based dashboards
-✅ Admin & member flows
-✅ Fully responsive MUI UI
-✅ Mock data ready to replace with backend
+# 🔥 NEW FUNCTIONALITY – LOAN MANAGEMENT (ADDITIVE ONLY)
 
 ---
 
-### Next Step (When You’re Ready)
+# MILESTONE F9 – Loan Data Model (Mock)
 
-After frontend completion, we will:
+### TICKET F9.1 – Loan Mock Data Structure
 
-1. Replace mock services with real APIs
-2. Build backend **to exactly match frontend contracts**
-3. Keep UI unchanged
+**Description:**
+Define loan data structure without affecting existing data.
 
-If you want, next I can:
+**Loan Fields:**
 
-* Generate **exact folder structure**
-* Create **MUI theme (mobile-first)**
-* Produce **mock data examples**
-* Write **agent prompts per ticket**
+* loanId
+* memberId
+* principalAmount
+* monthlyInterestRate (%)
+* monthlyInterestAmount
+* monthlyRepaymentAmount
+* remainingBalance
+* status (active / fully_paid)
+* createdAt
 
-Just tell me what to do next 🚀
+**Acceptance Criteria:**
+
+* Loans exist independently of shares/contributions
+* One member can have multiple loans
+
+---
+
+# MILESTONE F10 – Admin Loan Management
+
+## TICKET F10.1 – Add Loan to Member (Admin)
+
+**Description:**
+Admin can manually add a loan to a member.
+
+**Inputs:**
+
+* Loan amount (principal)
+* Monthly interest rate (%)
+
+**Auto-Computed (read-only):**
+
+* Monthly interest amount
+* Monthly repayment amount
+
+**Acceptance Criteria:**
+
+* Admin cannot save without valid values
+* Monthly repayment auto-calculates instantly
+* Works on mobile form layout
+
+---
+
+## TICKET F10.2 – Loan Computation Logic (Frontend)
+
+**Description:**
+Centralized loan calculation logic.
+
+**Formula Example:**
+
+```
+monthlyInterest = principal × (interestRate / 100)
+monthlyRepayment = monthlyInterest + principalPortion (if applicable)
+```
+
+**Acceptance Criteria:**
+
+* Logic reusable
+* Values update live as admin types
+
+---
+
+## TICKET F10.3 – Admin Loan List per Member
+
+**Description:**
+Display loans inside member detail page.
+
+**UI:**
+
+* Loan cards (mobile)
+* Table view (desktop)
+
+**Display:**
+
+* Principal
+* Interest rate
+* Monthly repayment
+* Remaining balance
+* Status
+
+**Acceptance Criteria:**
+
+* Clear, readable on mobile
+* Loan status visible at a glance
+
+---
+
+# MILESTONE F11 – Loan Payments (Admin)
+
+## TICKET F11.1 – Loan Payment Options
+
+**Description:**
+Admin can record loan payments.
+
+**Payment Options (Dropdown):**
+
+1. Interest only
+2. Partial payment (greater than interest)
+3. Full monthly repayment
+4. Full loan payoff
+
+**Acceptance Criteria:**
+
+* Admin selects payment type
+* Amount auto-filled where applicable
+* Manual amount allowed for partial
+
+---
+
+## TICKET F11.2 – Loan Balance Update Logic
+
+**Description:**
+Update remaining loan balance based on payment type.
+
+**Rules:**
+
+* Interest-only → balance unchanged
+* Partial → reduces principal
+* Full monthly → reduces principal as defined
+* Full payoff → balance becomes 0, status = fully_paid
+
+**Acceptance Criteria:**
+
+* Balance updates correctly
+* Cannot overpay beyond remaining balance
+
+---
+
+## TICKET F11.3 – Loan Payment History (Mock)
+
+**Description:**
+Track payment history per loan.
+
+**Fields:**
+
+* paymentId
+* loanId
+* amount
+* paymentType
+* date
+
+**Acceptance Criteria:**
+
+* History displayed under loan details
+* Sorted by most recent
+
+---
+
+# MILESTONE F12 – Member Loan View
+
+## TICKET F12.1 – Member Loan Summary
+
+**Description:**
+Members can view their loans (read-only).
+
+**Display:**
+
+* Loan amount
+* Interest rate
+* Monthly repayment
+* Remaining balance
+* Status
+
+**Acceptance Criteria:**
+
+* No edit actions visible
+* Mobile-friendly card layout
+
+---
+
+## TICKET F12.2 – Member Loan Payment History
+
+**Description:**
+Members can view loan payment history.
+
+**Acceptance Criteria:**
+
+* Read-only
+* Clear payment breakdown
+
+---
+
+# MILESTONE F13 – Dashboard Enhancements (Loans)
+
+## TICKET F13.1 – Admin Dashboard Loan Widgets
+
+**Description:**
+Add loan-related summary cards.
+
+**Widgets:**
+
+* Total active loans
+* Total outstanding balance
+* Total interest due this month
+
+**Acceptance Criteria:**
+
+* Responsive cards
+* Data derived from mock services
+
+---
+
+## TICKET F13.2 – Member Dashboard Loan Widget
+
+**Description:**
+Show loan summary on member dashboard.
+
+**Acceptance Criteria:**
+
+* Shown only if member has loan
+* Hidden otherwise
+
+---
+
+# MILESTONE F14 – Mock Services Extension (Loans)
+
+## TICKET F14.1 – Loan Mock APIs
+
+**Description:**
+Mock backend behavior for loans.
+
+**Functions:**
+
+* addLoan(memberId)
+* getLoansByMember()
+* recordLoanPayment()
+* getLoanHistory()
+
+**Acceptance Criteria:**
+
+* Async behavior simulated
+* Easy backend replacement later
+
+---
+
+# FINAL FRONTEND DELIVERABLES (UPDATED)
+
+✅ Login
+✅ Admin & Member dashboards
+✅ Member management
+✅ Shares & contributions
+✅ **Loan creation & repayment (admin-only)**
+✅ **Loan viewing (member-only)**
+✅ Fully mobile responsive
+✅ Mock data architecture ready for backend
+
+---
